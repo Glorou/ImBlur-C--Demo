@@ -462,15 +462,16 @@ static void post_process_callback(const ImDrawList*, const ImDrawCmd* cmd) {
     if (screen_srv) screen_srv->Release();
 }
 
-void blur::process(ImDrawList* draw_list, ImGuiIO* io , int iterations, float offset, float noise, float scale) {
+void blur::process(ImDrawList* draw_list , int iterations, float offset, float noise, float scale) {
     if (g_vertex == nullptr) {
         // LOG_ERROR("cannot process! blur was not initialized");
         return;
     }
 
    
-    if (g_framebuffer.width != io->DisplaySize.x || g_framebuffer.height != io->DisplaySize.y)
-        create_framebuffer(g_device, g_framebuffer, io->DisplaySize.x, io->DisplaySize.y);
+    ImGuiIO& io = ImGui::GetIO();
+    if (g_framebuffer.width != io.DisplaySize.x || g_framebuffer.height != io.DisplaySize.y)
+        create_framebuffer(g_device, g_framebuffer, io.DisplaySize.x, io.DisplaySize.y);
 
     BlurParameters* blur_parameters = IM_NEW(BlurParameters);
     blur_parameters->iterations = iterations;
@@ -484,8 +485,9 @@ void blur::process(ImDrawList* draw_list, ImGuiIO* io , int iterations, float of
     draw_list->AddCallback(ImDrawCallback_ResetRenderState, nullptr);
 }
 
-void blur::render(ImDrawList* draw_list, ImGuiIO* io, const ImVec2 min, const ImVec2 max, ImU32 col, float rounding, ImDrawFlags draw_flags) {
+void blur::render(ImDrawList* draw_list, const ImVec2 min, const ImVec2 max, ImU32 col, float rounding, ImDrawFlags draw_flags) {
 
+    ImGuiIO& io = ImGui::GetIO();
     if (g_framebuffer.srv == nullptr)
         return;
 
@@ -494,8 +496,8 @@ void blur::render(ImDrawList* draw_list, ImGuiIO* io, const ImVec2 min, const Im
         return;
 
     draw_list->AddImageRounded(texture_id, min, max,
-        { min.x / io->DisplaySize.x, min.y / io->DisplaySize.y },
-        { max.x / io->DisplaySize.x, max.y / io->DisplaySize.y },
+        { min.x / io.DisplaySize.x, min.y / io.DisplaySize.y },
+        { max.x / io.DisplaySize.x, max.y / io.DisplaySize.y },
         col, rounding, draw_flags);
 }
 

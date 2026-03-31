@@ -20,7 +20,6 @@ bool CreateDeviceD3D(HWND hWnd);
 void CleanupDeviceD3D();
 void CreateRenderTarget();
 void CleanupRenderTarget();
-void Callback(const ImDrawList* list,const ImDrawCmd* cmd);
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 // Main code
@@ -117,13 +116,23 @@ int main(int, char**)
         ImGui_ImplDX11_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
+        blur::setup(g_pd3dDevice, g_pd3dDeviceContext);
+        blur::garbage_collect();
+        ImVec2 min = ImGui::GetWindowPos();
+        ImVec2* maxptr = new ImVec2(ImGui::GetWindowPos().x + ImGui::GetWindowSize().x, ImGui::GetWindowPos().y + ImGui::GetWindowSize().y);
+        ImVec2 max = *maxptr;
 
+        blur::process(ImGui::GetBackgroundDrawList(), 4, 2, 0.1, 1);
         // 1. Show the big demo window (Most of the sample code is in ImGui::ShowDemoWindow()! You can browse its code to learn more about Dear ImGui!).
         if (show_demo_window)
             ImGui::ShowDemoWindow(&show_demo_window);
 
         // 2. Show a simple window that we create ourselves. We use a Begin/End pair to created a named window.
         {
+
+ 
+           
+
 
 
             static float f = 0.0f;
@@ -148,8 +157,6 @@ int main(int, char**)
 
         }
 
-        ImGui::GetWindowDrawList()->AddCallback(Callback, nullptr);
-        ImGui::GetWindowDrawList()->AddDrawCmd();
         // 3. Show another simple window.
         if (show_another_window)
         {
@@ -159,6 +166,9 @@ int main(int, char**)
                 show_another_window = false;
             ImGui::End();
         }
+
+        ImU32 color = ImGui::GetColorU32(ImGuiCol_WindowBg);
+        blur::render(ImGui::GetWindowDrawList(), min, max, color, 2, 0);
 
         // Rendering
         ImGui::Render();
@@ -183,7 +193,7 @@ int main(int, char**)
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
-
+    blur::destroy();
     CleanupDeviceD3D();
     ::DestroyWindow(hwnd);
     ::UnregisterClass(wc.lpszClassName, wc.hInstance);
@@ -191,21 +201,6 @@ int main(int, char**)
     return 0;
 }
 
-void Callback(const ImDrawList* list, const ImDrawCmd* cmd)
-{
-    ImDrawList* lst = list->CloneOutput();
-    
-    ImGui_ImplDX11_RenderState* pointer = (ImGui_ImplDX11_RenderState*)ImGui::GetPlatformIO().Renderer_RenderState;
-    blur::setup(pointer->Device, pointer->DeviceContext);
-    blur::garbage_collect();
-    blur::process(lst, &ImGui::GetIO(), 4, 2, 0.01, 1);
-    ImVec2* min = new ImVec2(cmd->ClipRect.w, cmd->ClipRect.x);
-    ImVec2* max = new ImVec2(cmd->ClipRect.y, cmd->ClipRect.z);
-    blur::render(lst, &ImGui::GetIO(), *min, *max , 0x0AAffffff, 2, 0);
-    lst->PushTextureID(blur::get_texture());
-    blur::destroy();
-    return;
-}
 
 // Helper functions
 
